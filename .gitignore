@@ -1,0 +1,9 @@
+# Analysis inputs/outputs are never committed (proprietary).
+micam-decompiled/
+native-libs/
+baseline/
+jadx.zip
+jadx-dist/
+*.apk
+*.so
+*.disasm.txt

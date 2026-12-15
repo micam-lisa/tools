@@ -1,0 +1,64 @@
+name: Decompile + native analysis (artifacts only)
+
+# Everything runs here in GitHub Actions: clone the community MiCam A17
+# baseline (GitLab), decompile with jadx, analyse native binaries with
+# binutils, and upload INVENTORIES as artifacts. Decompiled source and
+# Xiaomi binaries are never committed — download the artifact, review,
+# and commit only factual inventories to micam-lisa/re-camera-app.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Baseline vendor-tree branch
+        required: false
+        default: seventeen
+  push:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/decompile.yml"
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone community MiCam baseline (seventeen)
+        run: |
+          git clone --depth 1 -b "${{ inputs.branch || 'seventeen' }}" \
+            https://gitlab.com/NoPrincessHere/proprietary_vendor_xiaomi_miuicamera-lisa.git baseline
+          sha256sum baseline/vendor/proprietary/system/priv-app/MiuiCamera/MiuiCamera.apk | tee baseline-apk.sha256
+      - name: Decompile APK (jadx)
+        run: |
+          bash scripts/decompile-apk.sh \
+            baseline/vendor/proprietary/system/priv-app/MiuiCamera/MiuiCamera.apk \
+            ./micam-decompiled
+      - name: Java class inventories
+        run: |
+          mkdir -p inventory
+          find micam-decompiled/sources -name "*.java" \
+            | sed 's|.*/sources/||; s|/|.|g; s|\.java$||' \
+            | grep -E "^(com\.android\.camera|com\.xiaomi)\." \
+            | sort -u > inventory/class-map.txt
+          grep -oE "class [A-Za-z0-9_]+" -r micam-decompiled/sources/com/android/camera/module 2>/dev/null | head -n 1 >/dev/null || true
+          wc -l inventory/class-map.txt
+          cp baseline-apk.sha256 inventory/
+      - name: Extract native libs
+        run: |
+          python3 scripts/extract-native-libs.py ./native-libs \
+            baseline/vendor/proprietary/system/priv-app/MiuiCamera/MiuiCamera.apk \
+            baseline/vendor/proprietary
+          ls native-libs/apk | head -n 30
+      - name: Analyse native binaries (nm/readelf/strings/objdump)
+        run: |
+          bash scripts/analyze-native.sh native-libs/apk inventory/native-apk
+          bash scripts/analyze-native.sh native-libs/system inventory/native-system
+      - name: Upload inventories (no binaries, no decompiled source)
+        uses: actions/upload-artifact@v4
+        with:
+          name: micam-re-inventories
+          path: |
+            inventory/
+            baseline-apk.sha256
+          retention-days: 30
