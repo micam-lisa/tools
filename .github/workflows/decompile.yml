@@ -50,6 +50,9 @@ jobs:
             baseline/vendor/proprietary/system/priv-app/MiuiCamera/MiuiCamera.apk \
             baseline/vendor/proprietary
           ls native-libs/apk | head -n 30
+      - name: Extract feature configs from decompiled sources
+        run: |
+          bash scripts/extract-feature-configs.sh micam-decompiled/sources inventory/feature-configs
       - name: Analyse native binaries (nm/readelf/strings/objdump)
         run: |
           bash scripts/analyze-native.sh native-libs/apk inventory/native-apk
