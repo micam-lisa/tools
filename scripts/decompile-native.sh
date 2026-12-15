@@ -22,6 +22,7 @@ for lib in $LIBS; do
   so="$INDIR/$lib"
   [ -f "$so" ] || { echo "skip missing $lib"; continue; }
   echo "== decompiling $lib"
+  mkdir -p "$OUT/proj-$lib"
   timeout 600 "$GHIDRA_HOME/support/analyzeHeadless" \
     "$OUT/proj-$lib" "proj" \
     -import "$so" \
