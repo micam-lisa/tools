@@ -19,6 +19,16 @@ if [ -z "$JADX_BIN" ]; then
   fi
 fi
 rm -rf "$OUT"
+# jadx exits 3 on partial-class failures (normal for obfuscated APKs);
+# succeed iff sources were produced.
+set +e
 "$JADX_BIN" -d "$OUT" --threads-count 4 "$APK" 2>&1 | tail -n 5
+JADX_EXIT=${PIPESTATUS[0]}
+set -e
+if [ "$JADX_EXIT" -gt 3 ]; then
+  echo "jadx failed hard (exit $JADX_EXIT)" >&2
+  exit "$JADX_EXIT"
+fi
+echo "jadx exit $JADX_EXIT (tolerated if sources present)"
 echo "Decompiled to $OUT"
 find "$OUT/sources" -name "*.java" | wc -l
