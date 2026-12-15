@@ -1,0 +1,63 @@
+name: Decompile native libs (Ghidra, artifacts only)
+
+# Ghidra headless decompilation of prioritised MiCam native libraries.
+# Outputs (per-lib C pseudocode for JNI exports) are uploaded as artifacts
+# ONLY — stock-derived pseudocode is never committed to git. Summaries
+# derived from it go to micam-lisa/re-camera-app docs / micam-native specs.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/decompile-native.sh"
+      - "scripts/ghidra/**"
+      - ".github/workflows/decompile-native.yml"
+
+jobs:
+  ghidra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Clone baseline (APK + vendor libs)
+        run: |
+          git clone --depth 1 -b seventeen \
+            https://gitlab.com/NoPrincessHere/proprietary_vendor_xiaomi_miuicamera-lisa.git baseline
+          python3 scripts/extract-native-libs.py ./native-libs \
+            baseline/vendor/proprietary/system/priv-app/MiuiCamera/MiuiCamera.apk \
+            baseline/vendor/proprietary
+          find native-libs -name "*.so" | sort
+      - name: Download Ghidra (cached)
+        uses: actions/cache@v4
+        id: ghidra-cache
+        with:
+          path: ghidra-dist
+          key: ghidra-11.4.2-public
+      - name: Fetch Ghidra
+        if: steps.ghidra-cache.outputs.cache-hit != 'true'
+        run: |
+          URL=$(curl -s https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest \
+            | grep -oE '"browser_download_url": "[^"]*ghidra_[^"]*_PUBLIC_[^"]*\.zip"' \
+            | grep -vE "source|\.sha" | head -n1 | sed 's/.*: "//; s/"$//')
+          echo "Ghidra URL: $URL"
+          curl -sL -o ghidra.zip "$URL"
+          unzip -qo ghidra.zip
+          mv ghidra_*_PUBLIC ghidra-dist
+          ls ghidra-dist/support/analyzeHeadless
+      - name: Decompile priority libs (JNI exports)
+        run: |
+          GHIDRA_HOME="$PWD/ghidra-dist" bash scripts/decompile-native.sh native-libs/apk ./native-out-apk
+          GHIDRA_HOME="$PWD/ghidra-dist" bash scripts/decompile-native.sh native-libs/system ./native-out-system || true
+          ls -lh native-out-apk native-out-system 2>/dev/null || true
+      - name: Upload decompiled pseudocode (artifact only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: micam-native-decompiled
+          path: |
+            native-out-apk/*.c
+            native-out-system/*.c
+          retention-days: 30
