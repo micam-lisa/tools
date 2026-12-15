@@ -60,4 +60,6 @@ jobs:
           path: |
             native-out-apk/*.c
             native-out-system/*.c
+            native-out-apk/*.log
+            native-out-system/*.log
           retention-days: 30
