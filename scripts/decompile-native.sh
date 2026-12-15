@@ -27,9 +27,9 @@ for lib in $LIBS; do
     "$OUT/proj-$lib" "proj" \
     -import "$so" \
     -scriptPath "$SCRIPT_DIR" \
-    -postScript DecompileExports.java "$OUT/$lib.c" \
+    -postScript DecompileDeep.java "$OUT/$lib.deep.c" 2 400 \
     -deleteProject > "$OUT/$lib.ghidra.log" 2>&1 || echo "WARN: Ghidra exited non-zero for $lib (see log)"
-  lines=$(wc -l < "$OUT/$lib.c" 2>/dev/null || echo 0)
+  lines=$(wc -l < "$OUT/$lib.deep.c" 2>/dev/null || echo 0)
   echo "  -> $lib.c ($lines lines)"
 done
 echo "Done. Pseudocode in $OUT"

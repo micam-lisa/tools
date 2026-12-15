@@ -62,4 +62,5 @@ jobs:
             native-out-system/*.c
             native-out-apk/*.log
             native-out-system/*.log
+          if-no-files-found: warn
           retention-days: 30
