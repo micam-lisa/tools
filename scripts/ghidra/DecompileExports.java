@@ -27,7 +27,6 @@ public class DecompileExports extends GhidraScript {
         decomp.openProgram(currentProgram);
         PrintWriter pw = new PrintWriter(new FileWriter(outPath));
         pw.println("// Decompiled JNI exports for " + currentProgram.getName());
-        pw.println("// Functions: " + wanted.size());
         pw.println("// Functions: " + targets.size());
         for (Function f : targets) {
             String name = f.getName();
