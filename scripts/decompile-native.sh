@@ -10,6 +10,7 @@ INDIR="${1:?libs dir required}"
 OUT="${2:-./native-decompiled}"
 GHIDRA_HOME="${3:-${GHIDRA_HOME:-}}"
 mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"  # Ghidra project paths must be absolute (no '.' elements)
 if [ -z "$GHIDRA_HOME" ] || [ ! -x "$GHIDRA_HOME/support/analyzeHeadless" ]; then
   echo "Ghidra not found (GHIDRA_HOME=$GHIDRA_HOME). Download from https://github.com/NationalSecurityAgency/ghidra/releases" >&2
   exit 2
